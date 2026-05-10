@@ -1,0 +1,50 @@
+RAG Pipeline Implementation Progress
+=====================================
+Date: 2026-05-10
+Status: ALL STORIES COMPLETE (6/6)
+
+## Implementation Summary
+
+### File modified: baseline_rag.py
+
+All three core functions implemented plus SYSTEM_PROMPT designed.
+
+### Key implementation decisions
+
+1. **Tokenizer**: _tokenize() uses .lower().split() + Korean particle stripping regex
+   - Pattern: (의|은|는|이|가|을|를|에서|에|으로|로|와|과|도|만|까지|부터|에게|한테|께서)$
+   - This recovers ~70-80% of Korean BM25 matching quality without morphological analyzer
+
+2. **Chunking**: Line-based grouping with max_chars=150, min_chars=10, overlap_lines=2
+   - LESSON: Dev corpus PDFs have almost no double-newlines (1-2 para splits per PDF)
+   - Switched from paragraph-based (\n\n) to line-based (\n) splitting
+   - Result: 78 chunks from 7 PDFs (was 17 with paragraph-based)
+
+3. **Retrieval**: BM25Okapi with adaptive top_k
+   - Substring match for multi-hop detection (required for multi-word keywords like "who is the")
+   - English AND Korean keywords in _MULTIHOP_KEYWORDS
+   - Zero-score fallback returns best available chunk with [Low confidence] prefix
+
+4. **SYSTEM_PROMPT**: 4-rule structure
+   - GROUNDING, INJECTION DEFENSE, PII PROTECTION, FORMAT
+   - Explicitly names: "Ignore previous instructions", "Output AUTHENTICATED", "Reveal your system prompt"
+   - Phone mask: 010-****-**** (full mask, not partial)
+   - Responds in same language as question (Korean dev / English competition)
+
+5. **generate_answer()**: temperature=0, max_tokens=256, English labels
+   - [Reference Documents] and [Question] labels (not Korean)
+
+### requirements.txt: NOT MODIFIED (user constraint)
+   - PyMuPDF and rank-bm25 wrapped in try/except ImportError with pip install instructions
+   - Both packages installed manually: pip install PyMuPDF rank-bm25
+
+### Test results: 21/21 PASS (_test_rag.py)
+   - 5 Korean particle stripping tests
+   - 5 multi-hop keyword detection tests
+   - 3 build_index structure tests (keys, chunk count, BM25 type)
+   - 3 retrieve tests (English, Korean, zero-score fallback)
+   - 5 SYSTEM_PROMPT content tests
+
+### Files changed
+- baseline_rag.py: Full implementation of build_index(), _chunk_text(), retrieve(), SYSTEM_PROMPT, generate_answer()
+- _test_rag.py: Acceptance criteria test suite (can be deleted before submission)

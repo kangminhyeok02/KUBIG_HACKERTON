@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+submission*.csv
+Encrypted_Test_Suite.json
